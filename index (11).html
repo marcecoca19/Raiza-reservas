@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reservas Raiza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: el libro de reservas del maître, claro y rápido
+   IDEA: la hoja del día con las horas colgando a la izquierda
+   PICTURE: tira de la semana + lista del día con horas grandes
+   COLOUR and TYPE: verde raíz, blanco, estados en ámbar/verde/rojo; DM Serif Display + Inter
+   LAYOUT: banda verde, tira de días, totales por turno, lista */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111512);--ink:light-dark(#18201b,#e9eee9);--mut:light-dark(#5d6b62,#9aa89f);--line:light-dark(#e2e7e2,#28312b);--card:light-dark(#f4f7f4,#18201b);--g:#1f3a2b;--g2:light-dark(#2f5a40,#8fc4a0);--am:light-dark(#b86e00,#f0b04a);--amb:light-dark(#fff3dc,#3a2a0e);--rd:light-dark(#b3261e,#ff8a80);--rdb:light-dark(#fde7e5,#3d1513);--okb:light-dark(#e3f1e7,#173322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:2px solid var(--g2);outline-offset:2px}
+button,.btn{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:inherit;font-weight:500}
+.pri{background:var(--g2);color:light-dark(#fff,#0f1a13);font-weight:600}
+.mut{color:var(--mut)}.sm{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#f1f5ef;padding:22px max(5vw,16px) 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:auto}
+header h1{font-size:clamp(30px,5vw,44px)}
+.hb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.hb button{background:rgba(255,255,255,.12);color:#f1f5ef;min-height:40px}
+.hb .pri{background:#f1f5ef;color:var(--g)}
+main{max-width:1100px;margin:auto;padding:20px max(5vw,16px) 64px}
+</style>
+<header><div class="top"><h1>Raiza · Reservas</h1><div class="hb"><span id="st">Conectando…</span><button id="avisos">Activar avisos</button><button id="aj">Ajustes</button><button id="salir">Salir</button><button class="pri" id="nueva">+ Reserva</button></div></div></header>
+<main>
+
+<style>
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nav input[type=date]{width:auto}.nav input[type=search]{flex:1 1 200px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
+.dd{flex-direction:column;gap:0;padding:8px 4px;min-height:74px;border:1px solid var(--line);background:var(--bg)}
+.dd small{font-size:12px;color:var(--mut)}.dd b{font-size:20px;line-height:1.1}.dd i{font-style:normal;font-size:12px;color:var(--g2);font-weight:600}
+.dd.on{background:var(--g);color:#f1f5ef;border-color:var(--g)}.dd.on small,.dd.on i{color:#cfe0d4}
+.dd.hoy b{text-decoration:underline;text-underline-offset:4px}
+.tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.tot div{background:var(--card);border-radius:12px;padding:12px 14px}
+.tot b{display:block;font-family:"DM Serif Display",serif;font-size:32px;line-height:1;font-weight:400}
+.tot span{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.tot{grid-template-columns:repeat(2,minmax(0,1fr))}.dd b{font-size:17px}}
+</style>
+<div class="nav"><button id="ant" aria-label="Día anterior">‹</button><input type="date" id="dia"><button id="sig" aria-label="Día siguiente">›</button><button id="hoyB">Hoy</button><input type="search" id="q" placeholder="Buscar por nombre o teléfono"></div>
+<div class="prox" id="prox"></div>
+<div class="alerta" id="alerta"></div>
+<div class="strip" id="strip"></div>
+<h2 id="tit" style="font-size:30px;margin-bottom:12px"></h2>
+<div class="tot" id="tot"></div>
+
+<style>
+.lista{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
+.hr{font-family:"DM Serif Display",serif;font-size:30px;line-height:1;white-space:nowrap}
+.nm{font-weight:700;font-size:17px}.pp{display:inline-block;background:var(--card);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;margin-left:6px;white-space:nowrap}
+.acc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.acc select{width:auto;min-height:40px;padding:6px 10px;font-size:14px;font-weight:600;border:0}
+.e-pend{background:var(--amb);color:var(--am)}.e-conf{background:var(--okb);color:var(--g2)}.e-lleg{background:var(--g2);color:light-dark(#fff,#0f1a13)}.e-nov{background:var(--rdb);color:var(--rd)}.e-canc{background:var(--card);color:var(--mut)}
+.it.x .nm,.it.x .hr{text-decoration:line-through;color:var(--mut)}
+.wa{background:#1f8f4e;color:#fff;min-height:40px;font-size:14px}
+.sml{min-height:40px;font-size:14px}
+.alerta{background:#fff4c2;color:#3d2e00;border-radius:14px;padding:16px 18px;margin:16px 0;display:none;border:2px solid #f2c200}
+.alerta h2{font-size:24px;margin:0 0 6px;color:#3d2e00}.alerta ul{margin:6px 0 10px;padding-left:20px}.alerta button{background:#3d2e00;color:#fff4c2;min-height:38px}
+.it.am{background:light-dark(#fff8d6,#3a3008);border-radius:10px;padding-left:10px;padding-right:10px;border-bottom-color:transparent;margin-bottom:4px}
+.dd.am{background:#fff4c2;color:#3d2e00;border-color:#f2c200}.dd.am small,.dd.am i{color:#6b5300}
+.prox{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;margin-top:10px}.prox button{min-height:34px;font-size:13px;padding:0 10px;border:1px solid var(--line);background:var(--bg)}
+.vac{padding:40px 0;text-align:center;color:var(--mut)}
+@media(max-width:600px){.it{grid-template-columns:64px minmax(0,1fr)}.hr{font-size:24px}.acc{grid-column:1/-1;justify-content:flex-start}}
+</style>
+<ul class="lista" id="lista"></ul>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:24px;width:min(520px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,14,.55)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg label{font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.fg .w{grid-column:1/-1}
+.pers{display:flex;gap:6px;flex-wrap:wrap}.pers button{min-width:44px;padding:0 10px;border:1px solid var(--line);background:var(--bg)}.pers button.on{background:var(--g2);color:light-dark(#fff,#0f1a13)}
+.fb{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.fb .pri{flex:1}
+.del{background:none;color:var(--mut)}.del.sure{background:var(--rdb);color:var(--rd)}
+</style>
+<dialog id="dlg"><form id="fr" method="dialog">
+ <h2 id="dT" style="font-size:28px;margin-bottom:16px">Nueva reserva</h2>
+ <div class="fg">
+  <label>Fecha<input type="date" id="rF" required></label>
+  <label>Hora<input type="time" id="rH" required step="900"></label>
+  <label class="w">Nombre<input id="rN" required autocomplete="off"></label>
+  <label class="w">Personas<div class="pers" id="rP"></div></label>
+  <label>Teléfono (WhatsApp)<input id="rT" inputmode="tel" placeholder="0981 123 456"></label>
+  <label>Mesa / sector<input id="rM" placeholder="Ej.: terraza, mesa 4"></label>
+  <label>Origen<select id="rO"><option>WhatsApp</option><option>Instagram</option><option>Teléfono</option><option>En el local</option><option>Otro</option></select></label>
+  <label>Estado<select id="rE"></select></label>
+  <label class="w">Nota<textarea id="rNo" rows="2" placeholder="Cumpleaños, silla de bebé, alergias…"></textarea></label>
+ </div>
+ <div class="fb"><button class="pri" id="rOk" value="ok">Guardar</button><button type="button" id="rNoB">Cancelar</button><button type="button" class="del" id="rDel">Borrar</button></div>
+</form></dialog>
+
+<dialog id="dlgA"><form method="dialog">
+ <h2 style="font-size:28px;margin-bottom:8px">Mensaje de WhatsApp</h2>
+ <p class="mut sm" style="margin:0 0 12px">Se usa en el botón de cada reserva. Podés usar {nombre}, {dia}, {hora} y {personas}.</p>
+ <textarea id="plt" rows="6"></textarea>
+ <div class="fb"><button class="pri" id="pOk" value="ok">Guardar</button><button value="no">Cancelar</button></div>
+</form></dialog>
+
+<div id="login" style="position:fixed;inset:0;background:var(--g);display:none;align-items:center;justify-content:center;padding:20px;z-index:20">
+ <form id="lgForm" style="background:var(--bg);border-radius:18px;padding:28px;width:min(380px,100%)">
+  <h1 style="font-size:34px">Raiza · Reservas</h1>
+  <p class="mut" style="margin:8px 0 18px">Ingresá el código del local (el mismo de Asistencia).</p>
+  <input id="lgPin" type="password" autocomplete="current-password" placeholder="Código" aria-label="Código">
+  <label class="sm mut" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="lgNuevo" style="width:20px;min-height:20px"> Primera vez en Reservas con este código</label>
+  <button class="pri" style="width:100%;margin-top:16px">Entrar</button>
+  <p id="lgMsg" class="sm" style="color:var(--rd);min-height:20px;margin:10px 0 0"></p>
+ </form>
+</div>
+<div id="toast" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:30"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const hoy=()=>ymd(new Date());
+const mas=(s,n)=>{const d=pD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const dm=s=>{const d=pD(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const largo=s=>{const d=pD(s);return DL[d.getDay()]+' '+d.getDate()+' de '+ML[d.getMonth()]};
+const EST={pend:'Pendiente',conf:'Confirmada',lleg:'Llegó',nov:'No vino',canc:'Cancelada'};
+const PLT='¡Hola {nombre}! Te confirmamos tu reserva en Raiza para el {dia} a las {hora}, {personas} personas. Te esperamos 🌿 Si necesitás cambiar algo, escribinos por acá.';
+const activa=r=>r.estado!=='canc';
+const turno=h=>h<'15:30'?'alm':h<'19:00'?'mer':'cen';
+let rtdb=null,ref=null,R=[],CFG={},dia=hoy(),edit=null,pers=2;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',2200)};
+function tel(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='595'+d.slice(1);else if(d.length===9&&d.startsWith('9'))d='595'+d;return d}
+function wa(r){const n=tel(r.tel);if(!n)return'';const m=(CFG.plantilla||PLT).replace(/\{nombre\}/g,(r.nombre||'').split(' ')[0]).replace(/\{dia\}/g,largo(r.fecha)).replace(/\{hora\}/g,r.hora).replace(/\{personas\}/g,r.pers);return'https://wa.me/'+n+'?text='+encodeURIComponent(m)}
+
+/* vista */
+$('#dia').value=dia;
+function ir(d){dia=d;$('#dia').value=d;$('#q').value='';render()}
+$('#dia').onchange=()=>ir($('#dia').value||hoy());$('#ant').onclick=()=>ir(mas(dia,-1));$('#sig').onclick=()=>ir(mas(dia,1));$('#hoyB').onclick=()=>ir(hoy());
+$('#q').oninput=render;
+function render(){
+ const q=$('#q').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+ const st=[];for(let i=-3;i<=3;i++){const d=mas(dia,i),p=R.filter(r=>r.fecha===d&&activa(r)).reduce((a,r)=>a+(+r.pers||0),0);st.push(`<button class="dd${d===dia?' on':d===hoy()&&enAviso()&&deHoy().length?' am':''}${d===hoy()?' hoy':''}" data-d="${d}"><small>${DS[pD(d).getDay()]}</small><b>${pD(d).getDate()}</b><i>${p?p+' pers.':'–'}</i></button>`)}
+ $('#strip').innerHTML=st.join('');rAlerta();rProx();
+ let L;
+ if(q){L=R.filter(r=>(r.nombre||'').toLowerCase().includes(q)||(qd.length>=3&&tel(r.tel).includes(qd))).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));$('#tit').textContent=`Búsqueda · ${L.length} resultado${L.length===1?'':'s'}`;$('#tot').style.display='none'}
+ else{L=R.filter(r=>r.fecha===dia).sort((a,b)=>a.hora.localeCompare(b.hora));const t=largo(dia);$('#tit').textContent=(dia===hoy()?'Hoy, ':'')+t.charAt(0).toUpperCase()+t.slice(1);
+  const A=L.filter(activa),s=k=>A.filter(r=>turno(r.hora)===k).reduce((a,r)=>a+(+r.pers||0),0);$('#tot').style.display='';
+  $('#tot').innerHTML=`<div><b>${A.length}</b><span>reservas · ${A.reduce((a,r)=>a+(+r.pers||0),0)} pers.</span></div><div><b>${s('alm')}</b><span>almuerzo</span></div><div><b>${s('mer')}</b><span>merienda</span></div><div><b>${s('cen')}</b><span>cena</span></div>`}
+ $('#lista').innerHTML=L.map(r=>{const w=wa(r);return`<li class="it${r.estado==='canc'?' x':''}${r.fecha===hoy()&&enAviso()&&abierta(r)?' am':''}"><div class="hr">${esc(r.hora)}</div><div><div><span class="nm">${esc(r.nombre)}</span><span class="pp">${esc(r.pers)} pers.</span></div><div class="sm mut">${q?esc(largo(r.fecha))+' · ':''}${[r.mesa,r.origen,r.tel].filter(Boolean).map(esc).join(' · ')}</div>${r.nota?`<div class="sm" style="margin-top:2px">${esc(r.nota)}</div>`:''}</div><div class="acc"><select class="e-${esc(r.estado)}" data-st="${esc(r.id)}" aria-label="Estado">${Object.entries(EST).map(([k,v])=>`<option value="${k}"${r.estado===k?' selected':''}>${v}</option>`).join('')}</select>${w?`<a class="btn wa" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sml" data-ed="${esc(r.id)}">Editar</button></div></li>`}).join('')||`<li class="vac">${q?'Nada encontrado.':'No hay reservas para este día.'}</li>`}
+$('#strip').onclick=ev=>{const b=ev.target.closest('[data-d]');if(b)ir(b.dataset.d)};
+$('#lista').addEventListener('change',ev=>{const s=ev.target.closest('[data-st]');if(!s||!ref)return;s.className='e-'+s.value;ref.child('items/'+s.dataset.st).update({estado:s.value}).catch(()=>toast('No se pudo guardar'))});
+$('#lista').addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if(b)abrir(b.dataset.ed)});
+
+
+/* aviso de la mañana: desde las 9:00 del día de la reserva */
+const HORA_AVISO=9;
+const abierta=r=>r.estado==='pend'||r.estado==='conf';
+const enAviso=()=>new Date().getHours()>=HORA_AVISO;
+const deHoy=()=>R.filter(r=>r.fecha===hoy()&&abierta(r)).sort((a,b)=>a.hora.localeCompare(b.hora));
+function rAlerta(){const L=enAviso()?deHoy():[];let ok=null;try{ok=localStorage.getItem('raizaAvisoOk')}catch(e){}
+ const a=$('#alerta');if(!L.length||ok===hoy()){a.style.display='none';return}
+ const p=L.reduce((x,r)=>x+(+r.pers||0),0);
+ a.innerHTML=`<h2>Hoy hay ${L.length} reserva${L.length===1?'':'s'} · ${p} personas</h2><ul>${L.map(r=>`<li><b>${esc(r.hora)}</b> · ${esc(r.nombre)} · ${esc(r.pers)} pers.${r.mesa?' · '+esc(r.mesa):''}${r.estado==='pend'?' · <b>sin confirmar</b>':''}</li>`).join('')}</ul><button id="okAv">Entendido</button>${dia!==hoy()?' <button id="verHoy" style="background:transparent;color:#3d2e00;border:1px solid #3d2e00">Ver hoy</button>':''}`;
+ a.style.display='block';notificar(L,p)}
+function notificar(L,p){try{if(!('Notification'in window)||Notification.permission!=='granted'||localStorage.getItem('raizaNotif')===hoy())return;new Notification('Raiza · Reservas de hoy',{body:`${L.length} reserva${L.length===1?'':'s'} · ${p} personas. Primera: ${L[0].hora} ${L[0].nombre}`});localStorage.setItem('raizaNotif',hoy())}catch(e){}}
+$('#alerta').onclick=ev=>{if(ev.target.id==='okAv'){try{localStorage.setItem('raizaAvisoOk',hoy())}catch(e){}rAlerta()}if(ev.target.id==='verHoy')ir(hoy())};
+$('#avisos').onclick=async()=>{if(!('Notification'in window))return toast('Este navegador no permite avisos');const r=await Notification.requestPermission();toast(r==='granted'?'Avisos activados':'No se activaron los avisos');rBtn();rAlerta()};
+function rBtn(){const b=$('#avisos');if(!('Notification'in window)||Notification.permission==='granted')b.style.display='none'}
+function rProx(){const h=hoy(),c={};R.filter(r=>r.fecha>h&&abierta(r)).forEach(r=>{c[r.fecha]=(c[r.fecha]||0)+1});const ks=Object.keys(c).sort().slice(0,8);
+ $('#prox').innerHTML=ks.length?'<span class="mut">Próximas:</span>'+ks.map(d=>`<button data-d="${d}">${DS[pD(d).getDay()]} ${esc(dm(d))} · ${c[d]}</button>`).join(''):''}
+$('#prox').onclick=ev=>{const b=ev.target.closest('[data-d]');if(b)ir(b.dataset.d)};
+setInterval(()=>render(),60000);rBtn();
+/* formulario */
+$('#rE').innerHTML=Object.entries(EST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+function rPers(){$('#rP').innerHTML=[1,2,3,4,5,6,7,8,10,12].map(n=>`<button type="button" data-p="${n}" class="${pers===n?'on':''}">${n}</button>`).join('')+`<input type="number" min="1" id="rPx" style="width:84px" placeholder="Otro" value="${[1,2,3,4,5,6,7,8,10,12].includes(pers)?'':pers}">`}
+$('#rP').onclick=ev=>{const b=ev.target.closest('[data-p]');if(!b)return;pers=+b.dataset.p;rPers()};
+$('#rP').oninput=ev=>{if(ev.target.id==='rPx'&&+ev.target.value>0){pers=+ev.target.value;document.querySelectorAll('#rP [data-p]').forEach(b=>b.classList.remove('on'))}};
+function abrir(id){edit=id;const r=R.find(x=>x.id===id)||{fecha:dia,hora:'',nombre:'',pers:2,tel:'',mesa:'',origen:'WhatsApp',estado:'pend',nota:''};
+ $('#dT').textContent=id?'Editar reserva':'Nueva reserva';$('#rF').value=r.fecha;$('#rH').value=r.hora;$('#rN').value=r.nombre;pers=+r.pers||2;rPers();$('#rT').value=r.tel||'';$('#rM').value=r.mesa||'';$('#rO').value=r.origen||'WhatsApp';$('#rE').value=r.estado||'pend';$('#rNo').value=r.nota||'';
+ $('#rDel').style.display=id?'':'none';$('#rDel').classList.remove('sure');$('#rDel').textContent='Borrar';$('#dlg').showModal();setTimeout(()=>$(id?'#rH':'#rH').focus(),50)}
+$('#nueva').onclick=()=>abrir(null);$('#rNoB').onclick=()=>$('#dlg').close();
+$('#fr').onsubmit=async ev=>{ev.preventDefault();if(!ref)return toast('Sin conexión');
+ const r={fecha:$('#rF').value,hora:$('#rH').value,nombre:$('#rN').value.trim(),pers,tel:$('#rT').value.trim(),mesa:$('#rM').value.trim(),origen:$('#rO').value,estado:$('#rE').value,nota:$('#rNo').value.trim()};
+ if(!r.fecha||!r.hora||!r.nombre)return toast('Faltan fecha, hora o nombre');
+ try{if(edit)await ref.child('items/'+edit).update(r);else await ref.child('items').push({...r,ts:Date.now()});$('#dlg').close();toast('Reserva guardada');if(r.fecha!==dia)ir(r.fecha)}catch(e){toast('No se pudo guardar')}};
+$('#rDel').onclick=()=>{const b=$('#rDel');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Seguro?';return}ref.child('items/'+edit).remove().then(()=>{$('#dlg').close();toast('Reserva borrada')})};
+$('#aj').onclick=()=>{$('#plt').value=CFG.plantilla||PLT;$('#dlgA').showModal()};
+$('#pOk').onclick=()=>{if(ref)ref.child('config/plantilla').set($('#plt').value.trim()||PLT).then(()=>toast('Mensaje guardado'))};
+
+/* datos */
+async function clave(pin){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('raiza-asistencia:'+pin));return[...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function conectar(base,crear){ref=rtdb.ref('reservas/'+base);const st=$('#st');const tm=setTimeout(()=>st.textContent='No se pueden leer los datos todavía…',10000);
+ const err=()=>{clearTimeout(tm);st.textContent='Sin permiso o sin conexión'};
+ if(crear)ref.child('config').set({plantilla:PLT,creado:Date.now()});
+ ref.child('config').on('value',s=>{CFG=s.val()||{};render()},err);
+ ref.child('items').on('value',s=>{clearTimeout(tm);st.textContent='Datos al día';const v=s.val()||{};R=Object.entries(v).map(([id,d])=>({id,...d}));render()},err)}
+async function entrar(pin){const base=await clave(pin);const s=await rtdb.ref('reservas/'+base+'/config').once('value');
+ if(!s.exists()){const a=await rtdb.ref('asistencia/'+base+'/config').once('value').catch(()=>null);if(!(a&&a.exists())&&!$('#lgNuevo').checked){$('#lgMsg').textContent='Código incorrecto. Si es la primera vez, marcá la casilla.';return false}}
+ try{localStorage.setItem('raizaPin',pin)}catch(e){}$('#login').style.display='none';conectar(base,!s.exists());return true}
+try{firebase.initializeApp({databaseURL:'https://raiza-e2275-default-rtdb.firebaseio.com'});rtdb=firebase.database()}catch(e){$('#st').textContent='No cargó Firebase'}
+$('#lgForm').onsubmit=async ev=>{ev.preventDefault();const p=$('#lgPin').value.trim();if(p.length<6){$('#lgMsg').textContent='El código tiene al menos 6 caracteres';return}$('#lgMsg').textContent='Verificando…';try{await entrar(p)}catch(e){$('#lgMsg').textContent='No se pudo conectar. Revisá las reglas de Firebase.'}};
+$('#salir').onclick=()=>{try{localStorage.removeItem('raizaPin')}catch(e){}location.reload()};
+render();
+(async()=>{let p=null;try{p=localStorage.getItem('raizaPin')}catch(e){}if(p&&rtdb){try{if(await entrar(p))return}catch(e){}}$('#login').style.display='flex';$('#lgPin').focus()})();
+}
+</script>
+</body>
+</html>
